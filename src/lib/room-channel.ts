@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dispatch } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabase } from "./supabase";
 import { resetClock, syncClock } from "./clock";
 import type { Action, GameState } from "./store";
-import type { HumanInfo, Intent } from "./types";
+import type { ConnectionStatus, HumanInfo, Intent } from "./types";
 import { avatarFor, displayName } from "./identity";
 
 interface PresenceMeta {
@@ -32,6 +32,7 @@ function safeBroadcast(ch: RealtimeChannel | null, event: string, payload: unkno
 export function useRoomSync(state: GameState, dispatch: Dispatch<Action>) {
   const chRef = useRef<RealtimeChannel | null>(null);
   const isSubscribedRef = useRef(false);
+  const [rawStatus, setRawStatus] = useState<ConnectionStatus>("idle");
   const latest = useRef(state);
   useEffect(() => {
     latest.current = state;
@@ -39,6 +40,18 @@ export function useRoomSync(state: GameState, dispatch: Dispatch<Action>) {
 
   const { role, roomCode, meId, phase } = state;
   const connected = !!roomCode && phase !== "join";
+
+  useEffect(() => {
+    if (!connected) return;
+    const onOffline = () => setRawStatus("offline");
+    const onOnline = () => setRawStatus(isSubscribedRef.current ? "connected" : "connecting");
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [connected]);
 
   useEffect(() => {
     if (!connected || !roomCode) return;
@@ -103,8 +116,14 @@ export function useRoomSync(state: GameState, dispatch: Dispatch<Action>) {
     });
 
     ch.subscribe(async (status) => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        isSubscribedRef.current = false;
+        setRawStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error");
+        return;
+      }
       if (status !== "SUBSCRIBED") return;
       isSubscribedRef.current = true;
+      setRawStatus("connected");
       const s = latest.current;
       const human: HumanInfo = {
         id: meId,
@@ -149,10 +168,14 @@ export function useRoomSync(state: GameState, dispatch: Dispatch<Action>) {
     return () => clearTimeout(t);
   }, [role, connected, state]);
 
-  return useCallback(
+  const send = useCallback(
     (intent: Intent) => {
       safeBroadcast(chRef.current, "intent", { ...intent, by: meId });
     },
     [meId],
   );
+
+  const connectionStatus: ConnectionStatus = !connected ? "idle" : rawStatus;
+
+  return { send, connectionStatus };
 }

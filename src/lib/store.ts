@@ -110,6 +110,7 @@ function buildRoom(config: GameConfig, humans: HumanInfo[], code: string, now: n
     players,
     feed: [],
     winnerId: null,
+    finishedAt: null,
   };
 }
 
@@ -121,7 +122,7 @@ function resolve(state: GameState, room: RoomState, now: number): GameState {
       phase: "receipt",
       tap: null,
       wheel: null,
-      room: { ...room, status: "finished", winnerId: d.winnerId },
+      room: { ...room, status: "finished", winnerId: d.winnerId, finishedAt: now },
     };
   }
   return {
@@ -253,7 +254,7 @@ export function reducer(state: GameState, a: Action): GameState {
           phase: "receipt",
           tap: null,
           wheel: null,
-          room: { ...state.room, status: "finished", winnerId: top[0].id },
+          room: { ...state.room, status: "finished", winnerId: top[0].id, finishedAt: Date.now() },
         };
       }
       // Tied in tap war -> Spin the wheel among all tied options!
@@ -281,7 +282,7 @@ export function reducer(state: GameState, a: Action): GameState {
         ...state,
         phase: "receipt",
         wheel: null,
-        room: { ...state.room, status: "finished", winnerId: state.wheel.winnerId },
+        room: { ...state.room, status: "finished", winnerId: state.wheel.winnerId, finishedAt: Date.now() },
       };
     }
     case "RESET":
@@ -291,7 +292,7 @@ export function reducer(state: GameState, a: Action): GameState {
 
 export function useGame() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const send = useRoomSync(state, dispatch);
+  const { send, connectionStatus } = useRoomSync(state, dispatch);
   const { role, meId } = state;
 
   /** Player intents: apply locally right away (optimistic for guests) and send to host. */
@@ -306,5 +307,5 @@ export function useGame() {
     [role, meId, send],
   );
 
-  return { state, dispatch, act };
+  return { state, dispatch, act, connectionStatus };
 }

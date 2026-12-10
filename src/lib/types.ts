@@ -2,6 +2,7 @@ export type RoomStatus = "lobby" | "active" | "tiebreaker" | "finished";
 export type Phase = "setup" | "join" | "lobby" | "arena" | "tapwar" | "wheel" | "receipt";
 export type TokenKind = "strike" | "heart";
 export type Role = "host" | "guest";
+export type ConnectionStatus = "idle" | "connecting" | "connected" | "error" | "offline";
 
 export interface OptionCard {
   id: string;
@@ -41,6 +42,7 @@ export interface RoomState {
   players: Record<string, Player>;
   feed: FeedEvent[];
   winnerId: string | null;
+  finishedAt?: number | null;
 }
 
 export interface GameConfig {

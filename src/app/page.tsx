@@ -76,7 +76,7 @@ function PhaseShutter({
       <motion.div
         initial={{ x: "-105%" }}
         animate={{ x: ["-105%", "0%", "0%", "105%"] }}
-        transition={{ duration: 1.25, times: [0, 0.24, 0.72, 1], ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.95, times: [0, 0.24, 0.72, 1], ease: [0.22, 1, 0.36, 1] }}
         className={`flex flex-1 items-end justify-center pb-5 px-4 shadow-lg ${spec.topBg}`}
       >
         <div className="sign-dropshadow font-mono text-3xl md:text-5xl font-extrabold tracking-widest uppercase">
@@ -87,7 +87,7 @@ function PhaseShutter({
       <motion.div
         initial={{ x: "105%" }}
         animate={{ x: ["105%", "0%", "0%", "-105%"] }}
-        transition={{ duration: 1.25, times: [0, 0.24, 0.72, 1], ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.95, times: [0, 0.24, 0.72, 1], ease: [0.22, 1, 0.36, 1] }}
         className={`flex flex-1 items-start justify-center pt-5 px-4 shadow-lg ${spec.bottomBg}`}
       >
         <div className="rounded-xl border border-current/25 px-3.5 py-1.5 md:px-5 md:py-2 font-mono text-xs md:text-sm font-bold tracking-widest uppercase">
@@ -99,15 +99,22 @@ function PhaseShutter({
 }
 
 export default function Home() {
-  const { state, dispatch, act } = useGame();
+  const { state, dispatch, act, connectionStatus } = useGame();
   const { phase, room, tap, config, role, roomCode, meId, humans, hostId } = state;
   const reducedMotion = useReducedMotion();
   const isGuest = role === "guest";
   const hostGone = isGuest && !!hostId && humans.length > 0 && !humans.some((h) => h.id === hostId);
 
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get("room");
-    if (code) dispatch({ type: "OPEN_JOIN", code: code.toUpperCase() });
+    const syncFromUrl = () => {
+      const code = new URLSearchParams(window.location.search).get("room");
+      if (code) dispatch({ type: "OPEN_JOIN", code: code.toUpperCase() });
+      else dispatch({ type: "RESET" });
+    };
+    const initialCode = new URLSearchParams(window.location.search).get("room");
+    if (initialCode) dispatch({ type: "OPEN_JOIN", code: initialCode.toUpperCase() });
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
   }, [dispatch]);
 
   useEffect(() => {
@@ -120,15 +127,15 @@ export default function Home() {
 
   const createRoom = (c: GameConfig) => {
     const code = makeRoomCode();
-    window.history.replaceState(null, "", `?room=${code}`);
+    window.history.pushState({ room: code }, "", `?room=${code}`);
     dispatch({ type: "CREATE_ROOM", config: c, code, meId: getPlayerId() });
   };
   const joinCode = (code: string) => {
-    window.history.replaceState(null, "", `?room=${code}`);
+    window.history.pushState({ room: code }, "", `?room=${code}`);
     dispatch({ type: "OPEN_JOIN", code });
   };
   const leave = () => {
-    window.history.replaceState(null, "", "/");
+    window.history.pushState(null, "", "/");
     dispatch({ type: "RESET" });
   };
 
@@ -138,13 +145,13 @@ export default function Home() {
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div
           key={`${phase}-${roomCode ?? "menu"}-${state.gameId}`}
-          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+          initial={reducedMotion ? false : { opacity: 0, scale: 0.98 }}
           animate={{
             opacity: 1,
             scale: 1,
-            transition: { duration: reducedMotion ? 0.14 : 0.38, delay: phase === "setup" || reducedMotion ? 0 : 0.32 },
+            transition: { duration: reducedMotion ? 0 : 0.24, delay: phase === "setup" || reducedMotion ? 0 : 0.2 },
           }}
-          exit={{ opacity: 0, transition: { duration: 0.2 } }}
+          exit={{ opacity: 0, transition: { duration: reducedMotion ? 0 : 0.15 } }}
           className="w-full"
         >
           {hostGone && roomCode && (phase === "lobby" || phase === "arena" || phase === "tapwar" || phase === "wheel") ? (
@@ -176,12 +183,20 @@ export default function Home() {
                   meId={meId}
                   isHost={role === "host"}
                   hostGone={hostGone}
+                  connectionStatus={connectionStatus}
                   onStart={() => config && dispatch({ type: "START", config, now: Date.now() + 1000 })}
                   onLeave={leave}
                 />
               )}
               {phase === "arena" && room && (
-                <Arena room={room} meId={meId} isGuest={isGuest} dispatch={dispatch} act={act} />
+                <Arena
+                  room={room}
+                  meId={meId}
+                  isGuest={isGuest}
+                  connectionStatus={connectionStatus}
+                  dispatch={dispatch}
+                  act={act}
+                />
               )}
               {phase === "tapwar" && room && tap && (
                 <TapWar room={room} tap={tap} isGuest={isGuest} dispatch={dispatch} act={act} />

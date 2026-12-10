@@ -23,8 +23,20 @@ function extractRoomCode(raw: string): string | null {
 }
 
 export default function QRScannerModal({ isOpen, onClose, onScan }: Props) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (isOpen) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || !videoRef.current) return;
@@ -56,46 +68,64 @@ export default function QRScannerModal({ isOpen, onClose, onScan }: Props) {
       scanner.stop();
       scanner.destroy();
     };
-  }, [isOpen, onScan, onClose]);
-
-  if (!isOpen) return null;
+  }, [isOpen, onScan, onClose, attempt]);
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-espresso/60 p-4 backdrop-blur-xs"
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="qr-scanner-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) onClose();
+      }}
+      className="jeepney-dialog m-auto w-[min(340px,calc(100vw-2rem))] overflow-visible bg-transparent p-0"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="enamel-plate flex w-full max-w-[340px] flex-col items-center gap-3 p-5 text-center shadow-2xl"
-      >
-        <div className="flex w-full items-center justify-between border-b border-plate-border/60 pb-2">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-espresso/70">
-            SCAN JEEPNEY TICKET QR
-          </span>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1 text-espresso/60 hover:bg-espresso/10 hover:text-espresso"
-          >
-            <X size={18} />
-          </button>
-        </div>
+      {isOpen && (
+        <div className="enamel-plate flex w-full flex-col items-center gap-3 p-5 text-center shadow-2xl">
+          <div className="flex w-full items-center justify-between border-b border-plate-border/60 pb-2">
+            <h2
+              id="qr-scanner-title"
+              className="font-mono text-xs font-bold uppercase tracking-wider text-espresso"
+            >
+              SCAN JEEPNEY TICKET QR
+            </h2>
+            <button
+              type="button"
+              aria-label="Close QR scanner"
+              onClick={onClose}
+              // unslop-anything-ignore icon-tile
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-espresso/75 transition-colors hover:bg-espresso/10 hover:text-espresso"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
 
-        <div className="relative aspect-square w-full overflow-hidden rounded-2xl border-2 border-plate-border bg-espresso">
-          {error ? (
-            <div className="flex h-full flex-col items-center justify-center p-4 text-milk">
-              <CameraOff size={32} className="mb-2 text-crimson" />
-              <p className="font-mono text-xs">{error}</p>
-            </div>
-          ) : (
-            <video ref={videoRef} className="h-full w-full object-cover" playsInline muted />
-          )}
-        </div>
+          <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-plate-border bg-espresso">
+            {error ? (
+              <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 p-4 text-milk">
+                <CameraOff size={32} className="text-mango" aria-hidden="true" />
+                <p className="font-mono text-xs leading-relaxed">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => setAttempt((a) => a + 1)}
+                  className="enamel-press rounded-xl border border-mango-dark/40 bg-mango px-4 py-2 font-mono text-xs font-bold uppercase text-espresso"
+                >
+                  Retry Camera
+                </button>
+              </div>
+            ) : (
+              <video ref={videoRef} className="h-full w-full object-cover" playsInline muted />
+            )}
+          </div>
 
-        <p className="font-mono text-xs text-espresso/80">
-          Point camera at the host's QR code to hop on automatically
-        </p>
-      </div>
-    </div>
+          <p className="font-mono text-xs text-espresso/80">
+            Point camera at the host&apos;s QR code to hop on automatically
+          </p>
+        </div>
+      )}
+    </dialog>
   );
 }
