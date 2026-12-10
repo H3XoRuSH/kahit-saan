@@ -14,16 +14,39 @@ export function getSupabase(): SupabaseClient {
   return client;
 }
 
-export async function pingSupabase(): Promise<{ ok: boolean; status: number }> {
+const KEEPALIVE_SCHEMA = "kahit_saan";
+
+export async function pingSupabase(): Promise<{
+  ok: boolean;
+  status: number;
+  pingedAt?: string;
+  error?: string;
+}> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return { ok: false, status: 0 };
+  if (!url || !key) return { ok: false, status: 0, error: "Missing Supabase env vars" };
 
-  const headers = { apikey: key };
-  const [restRes, authRes] = await Promise.all([
-    fetch(`${url}/rest/v1/_keepalive?select=id&limit=1`, { headers, cache: "no-store" }),
-    fetch(`${url}/auth/v1/settings`, { headers, cache: "no-store" }),
-  ]);
-  const ok = (restRes.ok || restRes.status === 404) && authRes.ok;
-  return { ok, status: ok ? 200 : restRes.status };
+  const headers: Record<string, string> = {
+    apikey: key,
+    "Content-Type": "application/json",
+    "Content-Profile": KEEPALIVE_SCHEMA,
+  };
+  if (!key.startsWith("sb_")) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+
+  const res = await fetch(`${url}/rest/v1/rpc/keepalive_ping`, {
+    method: "POST",
+    headers,
+    body: "{}",
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const error = await res.text().catch(() => "");
+    return { ok: false, status: res.status, error: error.slice(0, 200) };
+  }
+
+  const pingedAt = (await res.json().catch(() => undefined)) as string | undefined;
+  return { ok: true, status: res.status, pingedAt };
 }
