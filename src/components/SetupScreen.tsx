@@ -8,6 +8,7 @@ import { PRESETS } from "@/lib/presets";
 import { RANDOM_NICKNAMES } from "@/lib/nicknames";
 import { useDefaultAlias } from "@/lib/identity";
 import AliasTooltip from "@/components/AliasTooltip";
+import KofiFarePlate from "@/components/KofiFarePlate";
 import type { GameConfig } from "@/lib/types";
 
 interface Props {
@@ -51,7 +52,7 @@ export default function SetupScreen({ nickname, onNick, onCreate, onJoinCode }: 
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-[430px] flex-col gap-4.5 px-4 pb-32 pt-5 md:grid md:min-h-dvh md:max-w-4xl md:grid-cols-12 md:content-center md:items-start md:gap-6 md:px-6 md:py-8 lg:max-w-5xl">
+    <main className="mx-auto flex w-full max-w-[430px] flex-col gap-4.5 px-4 pb-32 pt-5 md:grid md:min-h-dvh md:max-w-4xl md:grid-cols-12 md:content-center md:items-stretch md:gap-6 md:px-6 md:py-8 lg:max-w-5xl">
       {/* Left Wing: Brand Header, Quick Join, Alias & Category */}
       <div className="flex flex-col gap-4.5 md:col-span-5">
         <header className="flex flex-wrap items-center gap-3.5 pt-2 sm:flex-nowrap md:pt-0">
@@ -125,7 +126,7 @@ export default function SetupScreen({ nickname, onNick, onCreate, onJoinCode }: 
         </section>
 
         {/* Identity & Category Configuration */}
-        <div className="sari-paper flex flex-col gap-4.5 p-4.5 md:p-5">
+        <div className="sari-paper flex flex-col gap-4.5 p-4.5 md:flex-1 md:p-5">
           {/* Step 1: Host Nickname */}
           <section>
             <div className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-espresso">
@@ -187,101 +188,105 @@ export default function SetupScreen({ nickname, onNick, onCreate, onJoinCode }: 
       </div>
 
       {/* Right Stage: Route Spots, Timer & Boarding Trigger */}
-      <div className="sari-paper flex flex-col gap-5 p-4.5 md:col-span-7 md:p-5">
-        {/* Step 3: Route Stops / Contenders */}
-        <section>
-          <div className="mb-2.5 flex items-center justify-between font-mono text-xs font-bold uppercase tracking-wider text-espresso">
-            <span>3 · ROUTE SPOTS</span>
-            <span className="rounded border border-plate-border bg-white px-2 py-0.5 font-mono text-xs font-bold text-espresso">
-              {clean.length}/8
-            </span>
-          </div>
-          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-2.5">
-            {options.map((o, i) => (
-              <li key={i} className="flex flex-wrap items-stretch gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className="flex w-9 shrink-0 items-center justify-center rounded-lg border border-plate-border bg-white font-mono text-xs font-bold text-teal"
-                >
-                  0{i + 1}
-                </span>
-                <input
-                  type="text"
-                  aria-label={`Route spot ${i + 1}`}
-                  value={o}
-                  maxLength={24}
-                  placeholder={`Spot #${i + 1}`}
-                  onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))}
-                  className="enamel-plate-sm min-w-[min(9rem,100%)] flex-1 bg-white px-3 py-2.5 text-base text-espresso placeholder:text-espresso/60 focus:border-teal md:text-sm"
-                />
-                <button
-                  type="button"
-                  aria-label={`Remove ${o.trim() || `spot ${i + 1}`}`}
-                  onClick={() => setOptions(options.filter((_, j) => j !== i))}
-                  disabled={options.length <= 4}
-                  className="enamel-press flex min-h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-plate-border bg-white text-espresso hover:text-crimson disabled:opacity-40"
-                >
-                  <X size={16} strokeWidth={2.5} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {options.length < 8 && (
-            <button
-              type="button"
-              onClick={() => setOptions([...options, ""])}
-              // unslop-anything-ignore icon-tile
-              className="enamel-press mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-calamansi/40 bg-calamansi/10 px-4 py-2.5 font-mono text-xs font-bold uppercase text-calamansi hover:bg-calamansi/20"
-            >
-              <Plus size={16} strokeWidth={2.5} aria-hidden="true" /> ADD SPOT (+1)
-            </button>
-          )}
-          {!unique && (
-            <p role="alert" className="mt-2 rounded-lg border border-crimson/30 bg-crimson/10 px-3 py-2 font-mono text-xs font-bold text-crimson">
-              DUPLICATE SPOTS DETECTED! Make each option unique.
-            </p>
-          )}
-        </section>
-
-        <div className="flex flex-col gap-4.5">
-          <div className="border-t border-plate-border/60" />
-
-          {/* Step 4: Round Timer */}
+      <div className="flex flex-col gap-4.5 md:col-span-7">
+        <div className="sari-paper flex flex-col gap-5 p-4.5 md:flex-1 md:justify-between md:p-5">
+          {/* Step 3: Route Stops / Contenders */}
           <section>
-            <div className="mb-2 font-mono text-xs font-bold uppercase tracking-wider text-espresso">
-              4 · ROUND TIMER
+            <div className="mb-2.5 flex items-center justify-between font-mono text-xs font-bold uppercase tracking-wider text-espresso">
+              <span>3 · ROUTE SPOTS</span>
+              <span className="rounded border border-plate-border bg-white px-2 py-0.5 font-mono text-xs font-bold text-espresso">
+                {clean.length}/8
+              </span>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              {[30, 45, 60].map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={duration === s}
-                  onClick={() => setDuration(s)}
-                  className={`enamel-press min-h-11 rounded-xl py-2.5 md:py-3 font-mono text-sm font-bold uppercase transition-colors ${
-                    duration === s
-                      ? "border border-espresso bg-espresso text-milk shadow-xs"
-                      : "border border-plate-border bg-white text-espresso hover:border-espresso/30"
-                  }`}
-                >
-                  {s}s
-                </button>
+            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-2.5">
+              {options.map((o, i) => (
+                <li key={i} className="flex flex-wrap items-stretch gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex w-9 shrink-0 items-center justify-center rounded-lg border border-plate-border bg-white font-mono text-xs font-bold text-teal"
+                  >
+                    0{i + 1}
+                  </span>
+                  <input
+                    type="text"
+                    aria-label={`Route spot ${i + 1}`}
+                    value={o}
+                    maxLength={24}
+                    placeholder={`Spot #${i + 1}`}
+                    onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))}
+                    className="enamel-plate-sm min-w-[min(9rem,100%)] flex-1 bg-white px-3 py-2.5 text-base text-espresso placeholder:text-espresso/60 focus:border-teal md:text-sm"
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Remove ${o.trim() || `spot ${i + 1}`}`}
+                    onClick={() => setOptions(options.filter((_, j) => j !== i))}
+                    disabled={options.length <= 4}
+                    className="enamel-press flex min-h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-plate-border bg-white text-espresso hover:text-crimson disabled:opacity-40"
+                  >
+                    <X size={16} strokeWidth={2.5} aria-hidden="true" />
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
+            {options.length < 8 && (
+              <button
+                type="button"
+                onClick={() => setOptions([...options, ""])}
+                // unslop-anything-ignore icon-tile
+                className="enamel-press mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-calamansi/40 bg-calamansi/10 px-4 py-2.5 font-mono text-xs font-bold uppercase text-calamansi hover:bg-calamansi/20"
+              >
+                <Plus size={16} strokeWidth={2.5} aria-hidden="true" /> ADD SPOT (+1)
+              </button>
+            )}
+            {!unique && (
+              <p role="alert" className="mt-2 rounded-lg border border-crimson/30 bg-crimson/10 px-3 py-2 font-mono text-xs font-bold text-crimson">
+                DUPLICATE SPOTS DETECTED! Make each option unique.
+              </p>
+            )}
           </section>
 
-          {/* Sticky Bottom on Mobile, Static Inline on PC/Tablet */}
-          <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[430px] border-t border-plate-border bg-milk px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-md md:static md:mx-0 md:max-w-none md:border-t-0 md:bg-transparent md:p-0 md:shadow-none">
-            <button
-              type="button"
-              disabled={!valid}
-              onClick={() => onCreate(cfg())}
-              className="enamel-press flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl border border-teal-dark bg-teal py-4 font-mono text-base font-bold tracking-wider text-white shadow-md hover:bg-teal-dark disabled:bg-tin disabled:text-espresso/60"
-            >
-              CREATE ROOM &amp; GET LINK
-            </button>
+          <div className="flex flex-col gap-4.5">
+            <div className="border-t border-plate-border/60" />
+
+            {/* Step 4: Round Timer */}
+            <section>
+              <div className="mb-2 font-mono text-xs font-bold uppercase tracking-wider text-espresso">
+                4 · ROUND TIMER
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {[30, 45, 60].map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={duration === s}
+                    onClick={() => setDuration(s)}
+                    className={`enamel-press min-h-11 rounded-xl py-2.5 md:py-3 font-mono text-sm font-bold uppercase transition-colors ${
+                      duration === s
+                        ? "border border-espresso bg-espresso text-milk shadow-xs"
+                        : "border border-plate-border bg-white text-espresso hover:border-espresso/30"
+                    }`}
+                  >
+                    {s}s
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Sticky Bottom on Mobile, Static Inline on PC/Tablet */}
+            <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[430px] border-t border-plate-border bg-milk px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-md md:static md:mx-0 md:max-w-none md:border-t-0 md:bg-transparent md:p-0 md:shadow-none">
+              <button
+                type="button"
+                disabled={!valid}
+                onClick={() => onCreate(cfg())}
+                className="enamel-press flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl border border-teal-dark bg-teal py-4 font-mono text-base font-bold tracking-wider text-white shadow-md hover:bg-teal-dark disabled:bg-tin disabled:text-espresso/60"
+              >
+                CREATE ROOM &amp; GET LINK
+              </button>
+            </div>
           </div>
         </div>
+
+        <KofiFarePlate />
       </div>
     </main>
   );
