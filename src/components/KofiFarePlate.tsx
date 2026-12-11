@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Coffee, RefreshCw } from "lucide-react";
+import { emitFx } from "@/lib/webgl-fx";
 
 const KOFI_URL = "https://ko-fi.com/gabsamonte";
 
@@ -17,6 +18,7 @@ export default function KofiFarePlate() {
   const [signIndex, setSignIndex] = useState(0);
   const [tipped, setTipped] = useState(false);
   const [coinBurstId, setCoinBurstId] = useState(0);
+  const [showDomCoin, setShowDomCoin] = useState(true);
   const reducedMotion = useReducedMotion();
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -26,7 +28,14 @@ export default function KofiFarePlate() {
     };
   }, []);
 
-  const triggerTipFeedback = () => {
+  const triggerTipFeedback = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const handledByGl = emitFx({
+      type: "coin",
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    });
+    setShowDomCoin(!handledByGl);
     setTipped(true);
     setCoinBurstId((id) => id + 1);
     if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
@@ -102,9 +111,11 @@ export default function KofiFarePlate() {
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               className="pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-1"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-mango-dark bg-mango font-mono text-xs font-extrabold text-espresso shadow-xs">
-                ₱
-              </span>
+              {showDomCoin && (
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-mango-dark bg-mango font-mono text-xs font-extrabold text-espresso shadow-xs">
+                  ₱
+                </span>
+              )}
               <span className="rounded bg-espresso px-1.5 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-milk">
                 PAKIABOT!
               </span>

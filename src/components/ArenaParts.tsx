@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, Skull } from "lucide-react";
 import type { OptionCard } from "@/lib/types";
 import { isEliminated, netStrikes } from "@/lib/game-logic";
+import { emitFx } from "@/lib/webgl-fx";
 
 interface CardProps {
   index: number;
@@ -17,16 +19,33 @@ interface CardProps {
 
 export function FoodCard({ index, card, limit, meId, onStrike, onHeart, locked }: CardProps) {
   const reducedMotion = useReducedMotion();
+  const cardRef = useRef<HTMLDivElement>(null);
   const net = netStrikes(card);
   const banned = isEliminated(card, limit);
+  const prevBannedRef = useRef(banned);
   const danger = !banned && net > 0;
   const myStrike = card.strikesFrom.includes(meId);
   const myHeart = card.heartsFrom.includes(meId);
   const bg = banned ? "bg-tin/70" : danger ? "bg-amber-50" : "bg-white";
   const left = limit - net;
 
+  useEffect(() => {
+    if (!prevBannedRef.current && banned && cardRef.current) {
+      const rect = cardRef.current.getBoundingClientRect();
+      emitFx({
+        type: "ban",
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+        width: rect.width,
+        height: rect.height,
+      });
+    }
+    prevBannedRef.current = banned;
+  }, [banned]);
+
   return (
     <div
+      ref={cardRef}
       className={`enamel-plate relative flex min-w-0 flex-col justify-between gap-3 p-3 md:p-4 ${bg} transition-colors ${
         banned ? "opacity-80" : ""
       }`}
@@ -105,7 +124,17 @@ export function FoodCard({ index, card, limit, meId, onStrike, onHeart, locked }
             aria-label={`Ekis ${card.title}`}
             aria-pressed={myStrike}
             disabled={locked}
-            onClick={onStrike}
+            onClick={(e) => {
+              if (!myStrike) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                emitFx({
+                  type: "strike",
+                  x: rect.left + rect.width / 2,
+                  y: rect.top + rect.height / 2,
+                });
+              }
+              onStrike();
+            }}
             className={`enamel-press min-h-10 min-w-[4.5rem] flex-1 rounded-xl px-2 py-1.5 font-mono text-xs font-bold uppercase transition-colors ${
               myStrike
                 ? "border border-crimson bg-crimson text-white shadow-xs"
@@ -120,7 +149,17 @@ export function FoodCard({ index, card, limit, meId, onStrike, onHeart, locked }
             aria-label={`Bet ${card.title}`}
             aria-pressed={myHeart}
             disabled={locked}
-            onClick={onHeart}
+            onClick={(e) => {
+              if (!myHeart) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                emitFx({
+                  type: "bet",
+                  x: rect.left + rect.width / 2,
+                  y: rect.top + rect.height / 2,
+                });
+              }
+              onHeart();
+            }}
             className={`enamel-press min-h-10 min-w-[4.5rem] flex-1 rounded-xl px-2 py-1.5 font-mono text-xs font-bold uppercase transition-colors ${
               myHeart
                 ? "border border-calamansi bg-calamansi text-white shadow-xs"

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import confetti from "canvas-confetti";
 import { Disc3 } from "lucide-react";
 import type { RoomState, WheelState } from "@/lib/types";
 import type { Action } from "@/lib/store";
+import { emitFx } from "@/lib/webgl-fx";
+import SpinWheelCanvas, { WHEEL_SLICE_COLORS } from "@/components/SpinWheelCanvas";
 
 interface Props {
   room: RoomState;
@@ -15,25 +17,22 @@ interface Props {
   dispatch: Dispatch<Action>;
 }
 
-const SLICE_COLORS = [
-  "#FFB300", // Mango
-  "#00695C", // Teal
-  "#B71C1C", // Crimson
-  "#2E7D32", // Calamansi
-  "#F57F17", // Mango Dark
-  "#004D40", // Teal Dark
-];
+const SLICE_COLORS = WHEEL_SLICE_COLORS;
 
 export default function SpinWheel({ room, wheel, isGuest, dispatch }: Props) {
-  const candidates = room.options.filter((o) => wheel.candidateIds.includes(o.id));
+  const candidates = useMemo(
+    () => room.options.filter((o) => wheel.candidateIds.includes(o.id)),
+    [room.options, wheel.candidateIds],
+  );
   const numSlices = Math.max(1, candidates.length);
   const sliceAngle = 360 / numSlices;
   const reducedMotion = useReducedMotion();
+  const [useFallbackSvg, setUseFallbackSvg] = useState(false);
   const ended = useRef(false);
 
   useEffect(() => {
     const revealTimer = setTimeout(() => {
-      if (!reducedMotion) {
+      if (!reducedMotion && !emitFx({ type: "fiesta", origin: "center" })) {
         confetti({
           particleCount: 35,
           spread: 55,
@@ -99,7 +98,15 @@ export default function SpinWheel({ room, wheel, isGuest, dispatch }: Props) {
 
       {/* Wheel Area */}
       <div className="relative my-auto flex w-full flex-col items-center justify-center gap-4 py-4 md:col-span-7">
-        {/* Pointer Needle at Top */}
+        {!reducedMotion && !useFallbackSvg ? (
+          <SpinWheelCanvas
+            candidates={candidates}
+            targetRotation={wheel.targetRotation}
+            durationMs={wheel.durationMs}
+            onUnsupported={() => setUseFallbackSvg(true)}
+          />
+        ) : (
+        /* Fallback SVG Wheel (reduced-motion or WebGL unavailable) */
         <div className="relative flex items-center justify-center pt-4">
           <div aria-hidden="true" className="absolute top-0 z-20 flex flex-col items-center">
             <div className="h-0 w-0 border-x-[14px] border-x-transparent border-t-[24px] border-t-crimson drop-shadow-md" />
@@ -222,6 +229,7 @@ export default function SpinWheel({ room, wheel, isGuest, dispatch }: Props) {
             </motion.div>
           </div>
         </div>
+        )}
 
         {/* Compact Contenders Legend on Mobile */}
         <ul className="flex flex-wrap justify-center gap-1.5 md:hidden">

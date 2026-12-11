@@ -9,6 +9,7 @@ import { computeAwards, graveyard, isEliminated, rankOptions } from "@/lib/game-
 import type { Awards } from "@/lib/game-logic";
 import { buildReceiptText } from "@/lib/receipt";
 import { getThemeCopy } from "@/lib/presets";
+import { emitFx } from "@/lib/webgl-fx";
 
 interface Props {
   room: RoomState;
@@ -205,6 +206,7 @@ export default function Receipt({ room, onRematch, onHome, isGuest }: Props) {
 
   useEffect(() => {
     if (reducedMotion) return;
+    if (emitFx({ type: "fiesta", origin: "sides" })) return;
     const colors = ["#FFB300", "#00695C", "#B71C1C", "#2E7D32"];
     confetti({
       particleCount: 24,

@@ -10,6 +10,7 @@ import Arena from "@/components/Arena";
 import TapWar from "@/components/TapWar";
 import SpinWheel from "@/components/SpinWheel";
 import Receipt from "@/components/Receipt";
+import WebGLFxLayer from "@/components/WebGLFxLayer";
 import type { GameConfig, Phase } from "@/lib/types";
 
 const SHUTTER_COPY: Partial<
@@ -141,6 +142,7 @@ export default function Home() {
 
   return (
     <>
+      <WebGLFxLayer />
       <PhaseShutter phase={phase} roomCode={roomCode} gameId={state.gameId} reduced={!!reducedMotion} />
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div

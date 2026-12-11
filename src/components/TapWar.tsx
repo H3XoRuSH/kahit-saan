@@ -8,6 +8,7 @@ import type { Intent, RoomState, TapWarState } from "@/lib/types";
 import type { Action } from "@/lib/store";
 import { TAP_WAR_MS } from "@/lib/store";
 import { nowMs } from "@/lib/clock";
+import { emitFx } from "@/lib/webgl-fx";
 
 interface Props {
   room: RoomState;
@@ -23,6 +24,7 @@ export default function TapWar({ room, tap, isGuest, dispatch, act }: Props) {
   const reducedMotion = useReducedMotion();
   const ended = useRef(false);
   const pending = useRef<Record<string, number>>({});
+  const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const finalists = room.options.filter((o) => tap.finalists.includes(o.id));
   const totalTaps = finalists.reduce((s, o) => s + o.tiebreakerTaps, 0) || 1;
 
@@ -54,8 +56,22 @@ export default function TapWar({ room, tap, isGuest, dispatch, act }: Props) {
   const active = rawLeft <= TAP_WAR_MS;
 
   const onTap = useCallback(
-    (optionId: string) => {
+    (optionId: string, tone: "crimson" | "teal", point?: { x: number; y: number }) => {
       if (!active) return;
+      if (point) {
+        emitFx({ type: "tap", x: point.x, y: point.y, tone });
+      } else {
+        const el = btnRefs.current[optionId];
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          emitFx({
+            type: "tap",
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2,
+            tone,
+          });
+        }
+      }
       setMine((m) => m + 1);
       if (isGuest) pending.current[optionId] = (pending.current[optionId] ?? 0) + 1;
       else act({ t: "tap", optionId, n: 1 });
@@ -81,7 +97,7 @@ export default function TapWar({ room, tap, isGuest, dispatch, act }: Props) {
       else if (e.key === "ArrowDown") idx = 3;
       if (idx >= 0 && cur[idx]) {
         e.preventDefault();
-        tapFn(cur[idx].id);
+        tapFn(cur[idx].id, idx % 2 !== 0 ? "teal" : "crimson");
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -135,11 +151,16 @@ export default function TapWar({ room, tap, isGuest, dispatch, act }: Props) {
           return (
             <motion.button
               key={o.id}
+              ref={(el) => {
+                btnRefs.current[o.id] = el;
+              }}
               type="button"
               whileTap={reducedMotion ? undefined : { scale: 0.97 }}
-              onPointerDown={() => onTap(o.id)}
+              onPointerDown={(e) =>
+                onTap(o.id, isSecond ? "teal" : "crimson", { x: e.clientX, y: e.clientY })
+              }
               onClick={(e) => {
-                if (e.detail === 0) onTap(o.id);
+                if (e.detail === 0) onTap(o.id, isSecond ? "teal" : "crimson");
               }}
               className={`enamel-press flex ${
                 compactMobile ? "min-h-[112px] p-3" : "min-h-[140px] p-4"
