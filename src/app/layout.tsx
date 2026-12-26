@@ -9,8 +9,24 @@ const departureMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Kahit Saan - Main Menu",
+  metadataBase: new URL("https://kahit-saan.bygab.dev"),
+  title: "Kahit Saan | Pick a Spot with Friends",
   description: "The anti-indecision group decider.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "Kahit Saan",
+    title: "Kahit Saan | Pick a Spot with Friends",
+    description: "The anti-indecision group decider.",
+  },
+  twitter: {
+    card: "summary",
+    title: "Kahit Saan | Pick a Spot with Friends",
+    description: "The anti-indecision group decider.",
+  },
   icons: {
     icon: [
       { url: "/icons/tab-icon.png" },
